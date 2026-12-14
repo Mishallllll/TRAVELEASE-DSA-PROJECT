@@ -1,0 +1,10 @@
+Lahore 1
+Multan 1
+Bahawalpur 0
+Sukkur 0
+Hyderabad 0
+Karachi 1
+Faisalabad 1
+Sargodha 0
+Rawalpindi 0
+Islamabad 1
