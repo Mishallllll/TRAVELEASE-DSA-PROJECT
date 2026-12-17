@@ -230,7 +230,7 @@ void printRecommendation(const RouteResult results[]) {
     }
 
     if (cheapestRow == -1) {
-        cout << "\nNo route is available for this trip.\n";
+        cout << ORANGE << "\n  No route is available for this trip.\n" << RESET;
         return;
     }
 
@@ -248,29 +248,29 @@ void printRecommendation(const RouteResult results[]) {
     char timeText[40];
     char costText[40];
 
-    cout << "\nRecommendation\n";
+    cout << CYAN << "\n  ─── Recommendation ───────────────────────────\n" << RESET;
 
     formatCost(results[cheapestRow].totalCost, costText);
-    cout << "  Cheapest : " << left << setw(16) << getComparisonLabel(cheapestRow) << right
+    cout << "  " << BRIGHT_GREEN << "Cheapest" << RESET << " : " << left << setw(16) << getComparisonLabel(cheapestRow) << right
          << " (" << costText << ")\n";
 
     formatTime(results[fastestRow].totalTime, timeText);
-    cout << "  Fastest  : " << left << setw(16) << getComparisonLabel(fastestRow) << right
+    cout << "  " << BRIGHT_YELLOW << "Fastest " << RESET << " : " << left << setw(16) << getComparisonLabel(fastestRow) << right
          << " (" << timeText << ")\n";
 
     formatTime(results[balancedRow].totalTime, timeText);
     formatCost(results[balancedRow].totalCost, costText);
-    cout << "  Balanced : " << left << setw(16) << getComparisonLabel(balancedRow) << right
+    cout << "  " << WHITE << "Balanced" << RESET << " : " << left << setw(16) << getComparisonLabel(balancedRow) << right
          << " (" << timeText << ", " << costText << ")\n";
 
     bool sameOption = (cheapestRow == fastestRow) ||
                       (results[cheapestRow].totalCost == results[fastestRow].totalCost &&
                        results[cheapestRow].totalTime == results[fastestRow].totalTime);
     if (sameOption) {
-        cout << "Suggestion: \"" << getComparisonLabel(cheapestRow) << "\" is both the cheapest and the fastest choice.\n";
+        cout << GREEN << "  Suggestion: \"" << getComparisonLabel(cheapestRow) << "\" is both the cheapest and the fastest choice.\n" << RESET;
     } else {
-        cout << "Suggestion: take \"" << getComparisonLabel(cheapestRow) << "\" to save money, or \""
-             << getComparisonLabel(fastestRow) << "\" if time matters more.\n";
+        cout << GREEN << "  Suggestion: take \"" << getComparisonLabel(cheapestRow) << "\" to save money, or \""
+             << getComparisonLabel(fastestRow) << "\" if time matters more.\n" << RESET;
     }
 }
 
@@ -306,9 +306,9 @@ void reachableWithin(Graph& graph, int startCity, int optimizeBy, int transportM
 
     char valueText[40];
     formatMeasurement(optimizeBy, maxAllowedValue, valueText);
-    cout << "\nCities reachable from " << graph.cities[startCity].name << " within " << valueText;
+    cout << GREEN << "\n  Cities reachable from " << graph.cities[startCity].name << " within " << valueText;
     if (transportMode != MODE_ANY) cout << " (" << modeName(transportMode) << " only)";
-    cout << ":\n";
+    cout << ":" << RESET << '\n';
 
     if (reachableCount == 0) {
         cout << "  None.\n";

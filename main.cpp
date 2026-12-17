@@ -22,10 +22,12 @@ using std::cout;
 // ===============================================================
 
 static void handleFindBestRoute(Graph& graph) {
+    clearScreen();
+    printSectionHeader("FIND THE BEST ROUTE");
     int startCity = selectCity(graph, "Start city number: ");
     int destCity = selectCity(graph, "Destination city number: ");
     if (startCity == destCity) {
-        cout << "\nStart and destination are the same city.\n";
+        cout << RED << "\n  Start and destination must be different cities.\n" << RESET;
         return;
     }
     int optimizeBy = selectOptimizeBy();
@@ -36,28 +38,32 @@ static void handleFindBestRoute(Graph& graph) {
 }
 
 static void handleCompareAllOptions(Graph& graph) {
+    clearScreen();
+    printSectionHeader("COMPARE ALL OPTIONS");
     int startCity = selectCity(graph, "Start city number: ");
     int destCity = selectCity(graph, "Destination city number: ");
     if (startCity == destCity) {
-        cout << "\nStart and destination are the same city.\n";
+        cout << RED << "\n  Start and destination must be different cities.\n" << RESET;
         return;
     }
-    cout << "\nThe road, rail and air rows are optimised for your choice.";
+    cout << "\n  The road, rail and air rows are optimised for your choice.";
     int optimizeBy = selectOptimizeBy();
 
     RouteResult results[CMP_COUNT];
     compareRoutes(graph, startCity, destCity, optimizeBy, results);
 
-    cout << "\nTrip: " << graph.cities[startCity].name << " -> " << graph.cities[destCity].name << '\n';
+    cout << GREEN << "\n  Trip: " << graph.cities[startCity].name << " → " << graph.cities[destCity].name << RESET << '\n';
     printComparisonTable(graph, results, CMP_COUNT);
     printRecommendation(results);
 }
 
 static void handleTopThreeRoutes(Graph& graph) {
+    clearScreen();
+    printSectionHeader("TOP 3 ROUTES");
     int startCity = selectCity(graph, "Start city number: ");
     int destCity = selectCity(graph, "Destination city number: ");
     if (startCity == destCity) {
-        cout << "\nStart and destination are the same city.\n";
+        cout << RED << "\n  Start and destination must be different cities.\n" << RESET;
         return;
     }
     int optimizeBy = selectOptimizeBy();
@@ -73,20 +79,22 @@ static void handleTopThreeRoutes(Graph& graph) {
     }
     for (int i = 0; i < 3; i++) {
         if (bestRoutes[i].found) {
-            cout << "\nRoute " << (i + 1) << (i == 0 ? " (best)" : "");
+            cout << YELLOW << "\n  Route " << (i + 1) << (i == 0 ? " (best)" : "") << RESET;
             printRouteCard(graph, bestRoutes[i]);
         } else {
-            cout << "\nRoute " << (i + 1) << ": no further alternative exists.\n";
+            cout << YELLOW << "\n  Route " << (i + 1) << ": no further alternative exists.\n" << RESET;
         }
     }
 }
 
 static void handleRouteThroughCity(Graph& graph) {
+    clearScreen();
+    printSectionHeader("ROUTE THROUGH A REQUIRED CITY");
     int startCity = selectCity(graph, "Start city number: ");
     int viaCity = selectCity(graph, "City you must pass through: ");
     int destCity = selectCity(graph, "Destination city number: ");
     if (startCity == destCity || startCity == viaCity || viaCity == destCity) {
-        cout << "\nThe three cities must all be different.\n";
+        cout << RED << "\n  The three cities must all be different.\n" << RESET;
         return;
     }
     int optimizeBy = selectOptimizeBy();
@@ -97,6 +105,8 @@ static void handleRouteThroughCity(Graph& graph) {
 }
 
 static void handleReachableCities(Graph& graph) {
+    clearScreen();
+    printSectionHeader("CITIES REACHABLE WITHIN A LIMIT");
     int startCity = selectCity(graph, "Start city number: ");
     int optimizeBy = selectOptimizeBy();
     int transportMode = selectTransportMode();
@@ -120,10 +130,10 @@ static int testsFailed = 0;
 static void reportTest(const char* testName, bool passed) {
     if (passed) {
         testsPassed++;
-        cout << "  [PASS] " << testName << '\n';
+        cout << "  " << GREEN << "[PASS]" << RESET << ' ' << testName << '\n';
     } else {
         testsFailed++;
-        cout << "  [FAIL] " << testName << '\n';
+        cout << "  " << RED << "[FAIL]" << RESET << ' ' << testName << '\n';
     }
 }
 
@@ -302,6 +312,7 @@ static void testRouting(Graph& graph) {
     bool viaCityIsOnPath = true;       // the via city is on the path
     bool viaNotCheaperThanDirect = true; // via route is never cheaper than the direct best route
     bool noRouteWhenPartMissing = true;  // if a part has no route, the whole thing has none
+    bool tooLongRefused = true;          // a via route that cannot fit in MAX_CITIES slots is refused
     int triplesChecked = 0;
 
     for (int startCity = 0; startCity < graph.count; startCity++) {
@@ -316,6 +327,13 @@ static void testRouting(Graph& graph) {
                 RouteResult viaRoute = routeVia(graph, startCity, viaCity, destCity, GOAL_COST, MODE_ANY);
 
                 if (firstPart.found && secondPart.found) {
+                    // The joined path has to fit in the MAX_CITIES slots of a RouteResult.
+                    // If it is too long, routeVia must refuse (found = false) instead of overflowing.
+                    int joinedLength = firstPart.pathLen + secondPart.pathLen - 1;
+                    if (joinedLength > MAX_CITIES) {
+                        if (viaRoute.found) tooLongRefused = false;
+                        continue;
+                    }
                     if (!viaRoute.found) { viaCostIsSumOfParts = false; continue; }
                     if (viaRoute.totalCost != firstPart.totalCost + secondPart.totalCost) viaCostIsSumOfParts = false;
                     if (viaRoute.path[0] != startCity || viaRoute.path[viaRoute.pathLen - 1] != destCity) {
@@ -335,10 +353,11 @@ static void testRouting(Graph& graph) {
     }
 
     cout << "  (" << triplesChecked << " triples checked)\n";
-    reportTest("via route cost = cost of the two parts added together", viaCostIsSumOfParts);
+    reportTest("via route cost = cost of the two parts added together (when it fits)", viaCostIsSumOfParts);
     reportTest("via city is on the route", viaCityIsOnPath);
     reportTest("via route is never cheaper than the direct best route", viaNotCheaperThanDirect);
     reportTest("no route if either part has no route", noRouteWhenPartMissing);
+    reportTest("a via route longer than MAX_CITIES is refused safely", tooLongRefused);
 }
 
 // Runs every test and returns the number of failures.
@@ -378,10 +397,17 @@ int main(int argc, char* argv[]) {
         return failureCount == 0 ? 0 : 1;
     }
 
+    clearScreen();
+    printBanner();
+    cout << GREEN << "\n  Network loaded: " << graph.count << " cities ready!\n" << RESET;
+    waitForEnter();
+
     bool programIsRunning = true;
     while (programIsRunning) {
-        showMainMenu();
-        int menuChoice = readInt("Your choice: ", 0, 7);
+        clearScreen();
+        printBanner();
+        printMainMenu();
+        int menuChoice = readInt("Enter your choice: ", 0, 7);
 
         switch (menuChoice) {
             case 1: handleFindBestRoute(graph);      break;
@@ -389,14 +415,24 @@ int main(int argc, char* argv[]) {
             case 3: handleTopThreeRoutes(graph);     break;
             case 4: handleRouteThroughCity(graph);   break;
             case 5: handleReachableCities(graph);    break;
-            case 6: printGraph(graph);               break;
-            case 7: runTests(graph);                 break;
+            case 6:
+                clearScreen();
+                printSectionHeader("TRANSPORT NETWORK");
+                cout << '\n';
+                printGraph(graph);
+                break;
+            case 7:
+                clearScreen();
+                runTests(graph);
+                break;
             case 0: programIsRunning = false;        break;
         }
         if (programIsRunning) waitForEnter();
     }
 
     freeGraph(graph);
-    cout << "\nGoodbye!\n";
+    clearScreen();
+    cout << CYAN << "\n  Thank you for using TravelEase!\n" << RESET;
+    cout << YELLOW << "  Safe travels!\n\n" << RESET;
     return 0;
 }

@@ -3,6 +3,7 @@
 // Owner: Member 2.
 
 #include "dijkstra.h"
+#include <cstddef>
 #include "ds.h"
 
 // Stores the original blocked state of an edge temporarily.
