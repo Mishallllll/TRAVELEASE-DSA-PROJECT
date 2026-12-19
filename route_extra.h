@@ -1,6 +1,4 @@
-// route_extra.h
-// Route through a required city.
-// Owner: Member 1.
+
 
 #ifndef ROUTE_EXTRA_H
 #define ROUTE_EXTRA_H
