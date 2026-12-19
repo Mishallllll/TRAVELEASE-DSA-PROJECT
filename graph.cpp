@@ -1,5 +1,4 @@
-// graph.cpp
-// Graph storage, file loading and printing (implements graph.h).
+
 
 
 #include "graph.h"
@@ -13,7 +12,7 @@ using namespace std;
 #define LINE_SIZE 256
 #define MAX_LINK_VALUE 1000000   // larger numbers are rejected to avoid int overflow
 
-// Reads one line and removes trailing spaces and '\r'. Returns false at end of file.
+
 static bool readLine(ifstream &inputFile, char *line, int lineSize, bool &tooLong) {
     tooLong = false;
     inputFile.getline(line, lineSize);
@@ -24,7 +23,7 @@ static bool readLine(ifstream &inputFile, char *line, int lineSize, bool &tooLon
         if (inputFile.eof()) {
             return false;
         }
-        tooLong = true;          // keep the first part, throw away the rest
+        tooLong = true;          
         inputFile.clear();
         inputFile.ignore(1000000, '\n');
     }
@@ -37,7 +36,7 @@ static bool readLine(ifstream &inputFile, char *line, int lineSize, bool &tooLon
     return true;
 }
 
-// Converts a string of digits to a number. Rejects missing, negative or huge values.
+
 static bool parseNumber(const char *text, int &value) {
     if (text == nullptr || text[0] == '\0') {
         return false;
@@ -74,7 +73,7 @@ static const char *modeName(int transportMode) {
     return "Unknown";
 }
 
-// Sets up an empty graph.
+//empty graph
 void initGraph(Graph &graph) {
     graph.count = 0;
     for (int i = 0; i < MAX_CITIES; i++) {
@@ -208,7 +207,6 @@ bool loadLinks(Graph &graph, const char *fileName) {
     return true;
 }
 
-// Removes the first edge matching destination and mode. Returns true if removed.
 bool removeEdge(Graph &graph, int fromCity, int toCity, int transportMode) {
     if (!validCity(graph, fromCity)) {
         return false;
@@ -232,7 +230,7 @@ bool removeEdge(Graph &graph, int fromCity, int toCity, int transportMode) {
     return false;
 }
 
-// Prints every city followed by its connections in aligned columns.
+
 void printGraph(const Graph &graph) {
     for (int i = 0; i < graph.count; i++) {
         cout << endl << graph.cities[i].name;
@@ -249,10 +247,10 @@ void printGraph(const Graph &graph) {
                  << setw(12) << edge->time << edge->cost << endl;
         }
     }
-    cout << right;               // restore default alignment for other modules
+    cout << right;               
 }
 
-// Deletes every edge and empties the graph.
+
 void freeGraph(Graph &graph) {
     for (int i = 0; i < MAX_CITIES; i++) {
         Edge *current = graph.cities[i].head;
