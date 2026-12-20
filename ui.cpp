@@ -135,7 +135,6 @@ void printMainMenu() {
     printMenuItem("4.", "Route Through a Required City",      GREEN, menuWidth);
     printMenuItem("5.", "Cities Reachable Within a Limit",    GREEN, menuWidth);
     printMenuItem("6.", "View the Transport Network",         GREEN, menuWidth);
-    printMenuItem("7.", "Run the Built-in Tests",             GREEN, menuWidth);
     printMenuItem("0.", "Exit Planner",                       RED,   menuWidth);
     printBorder(2, "╚", "═", "╝", menuWidth);
 }
@@ -492,35 +491,37 @@ void printRouteCard(const Graph& graph, const RouteResult& result) {
 // Comparison table
 // ---------------------------------------------------------------
 static const int METHOD_WIDTH = 20;
-static const int ROUTE_WIDTH = 40;
 static const int TIME_WIDTH = 12;
 static const int COST_WIDTH = 10;
+static const int TABLE_LINE_WIDTH = 72;
 
-// Prints one table row. Each column is padded to a fixed width so the columns line up.
+// Prints one table row: method, time and cost in fixed columns. The route can be long,
+// so it goes on its own indented line underneath and never pushes the columns out of line.
 static void printTableRow(const char* methodColor, const char* method,
                           const char* routeColor, const char* route,
                           const char* time, const char* cost) {
     cout << "  " << methodColor;
     printPadded(method, METHOD_WIDTH);
-    cout << RESET << ' ' << routeColor;
-    printPadded(route, ROUTE_WIDTH);
     cout << RESET << ' ';
     printPadded(time, TIME_WIDTH);
     cout << ' ';
     printPadded(cost, COST_WIDTH);
     cout << '\n';
+    if (route[0] != '\0') {
+        cout << "      " << routeColor << route << RESET << '\n';
+    }
 }
 
 static void printTableLine() {
     cout << "  " << CYAN;
-    printRepeated("─", METHOD_WIDTH + ROUTE_WIDTH + TIME_WIDTH + COST_WIDTH + 3);
+    printRepeated("─", TABLE_LINE_WIDTH);
     cout << RESET << '\n';
 }
 
 void printComparisonTable(const Graph& graph, const RouteResult results[], int rowCount) {
     cout << '\n';
     printTableLine();
-    printTableRow(YELLOW, "Method", YELLOW, "Route", "Time", "Cost");
+    printTableRow(YELLOW, "Method", "", "", "Time", "Cost");
     printTableLine();
 
     for (int row = 0; row < rowCount; row++) {

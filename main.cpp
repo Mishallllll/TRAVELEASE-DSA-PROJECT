@@ -396,7 +396,7 @@ int main(int argc, char* argv[]) {
         clearScreen();
         printBanner();
         printMainMenu();
-        int menuChoice = readInt("Enter your choice: ", 0, 7);
+        int menuChoice = readInt("Enter your choice: ", 0, 6);
 
         switch (menuChoice) {
             case 1: handleFindBestRoute(graph);      break;
@@ -409,10 +409,6 @@ int main(int argc, char* argv[]) {
                 printSectionHeader("TRANSPORT NETWORK");
                 cout << '\n';
                 printGraph(graph);
-                break;
-            case 7:
-                clearScreen();
-                runTests(graph);
                 break;
             case 0: programIsRunning = false;        break;
         }
