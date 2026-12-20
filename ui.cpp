@@ -14,13 +14,7 @@ using std::left;
 using std::right;
 using std::setw;
 
-// ---------------------------------------------------------------
-// Small drawing helpers (private to this file)
-// ---------------------------------------------------------------
 
-// Number of characters on screen. Box and arrow symbols use several bytes in UTF-8,
-// so strlen() would give the wrong width; here every byte that is not a
-// "continuation byte" (10xxxxxx) counts as one character.
 static int displayLength(const char* text) {
     int length = 0;
     for (int i = 0; text[i] != '\0'; i++) {
@@ -34,18 +28,17 @@ static void printSpaces(int count) {
     for (int i = 0; i < count; i++) cout << ' ';
 }
 
-// Prints a symbol (for example "═") several times.
+
 static void printRepeated(const char* symbol, int count) {
     for (int i = 0; i < count; i++) cout << symbol;
 }
 
-// Prints text and pads it with spaces up to 'width' screen characters.
 static void printPadded(const char* text, int width) {
     cout << text;
     printSpaces(width - displayLength(text));
 }
 
-// Top, middle or bottom border of a box, e.g. "╔════╗".
+
 static void printBorder(int margin, const char* leftCorner, const char* fill, const char* rightCorner, int innerWidth) {
     printSpaces(margin);
     cout << CYAN << leftCorner;
@@ -53,7 +46,6 @@ static void printBorder(int margin, const char* leftCorner, const char* fill, co
     cout << rightCorner << RESET << '\n';
 }
 
-// One line inside a box: "║" + indent + coloured text + padding + "║".
 static void printBoxLine(int margin, const char* textColor, const char* text, int innerWidth, int leftIndent) {
     printSpaces(margin);
     cout << CYAN << "║";
@@ -67,7 +59,7 @@ static void printCenteredBoxLine(int margin, const char* textColor, const char* 
     printBoxLine(margin, textColor, text, innerWidth, (innerWidth - displayLength(text)) / 2);
 }
 
-// One numbered line of the main menu: "║  1.  Find the best route      ║"
+
 static void printMenuItem(const char* number, const char* label, const char* numberColor, int innerWidth) {
     cout << CYAN << "  ║  " << numberColor << number << RESET << "  " << label;
     int used = 2 + displayLength(number) + 2 + displayLength(label);
@@ -75,19 +67,17 @@ static void printMenuItem(const char* number, const char* label, const char* num
     cout << CYAN << "║" << RESET << '\n';
 }
 
-// ---------------------------------------------------------------
-// Screen layout
-// ---------------------------------------------------------------
+
 void clearScreen() {
     cout << "\033[2J\033[H";
 }
 
 void printBanner() {
-    const int bannerWidth = 76;      // characters between the two vertical borders
-    const int travelIndent = 13;     // centres the 50-character-wide word TRAVEL
-    const int easeIndent = 22;       // centres the 32-character-wide word EASE
+    const int bannerWidth = 76;      
+    const int travelIndent = 13;   
+    const int easeIndent = 22;      
 
-    // The word TRAVELEASE is too wide for one line, so it is drawn as two stacked words.
+   
     const char* travelRows[6] = {
         "████████╗██████╗  █████╗ ██╗   ██╗███████╗██╗     ",
         "╚══██╔══╝██╔══██╗██╔══██╗██║   ██║██╔════╝██║     ",
@@ -118,6 +108,9 @@ void printBanner() {
     printCenteredBoxLine(0, MAGENTA, "Discover Routes • Compare Fares • Save Time", bannerWidth);
     printCenteredBoxLine(0, BLUE,    "Railways  |  Flights  |  Highways", bannerWidth);
     printCenteredBoxLine(0, WHITE,   "Dijkstra • BFS • DFS • Heap • Stack • Queue", bannerWidth);
+     printCenteredBoxLine(0, WHITE,   "MANAHIL FATIMA FA25-BSE-060", bannerWidth);
+    printCenteredBoxLine(0, WHITE,   "MISHAL SHAHID FA25-BSE-169", bannerWidth);
+        printCenteredBoxLine(0, WHITE,   "HARAM MUBASSAR FA25-BSE-227", bannerWidth);
     printCenteredBoxLine(0, "", "", bannerWidth);
     printBorder(0, "╚", "═", "╝", bannerWidth);
 }
