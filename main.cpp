@@ -1,9 +1,5 @@
-// main.cpp
-// Program loop (menu handlers) and the automated test mode.
-// Owner: Member 3.
-//
-// Run normally:        ./planner
-// Run only the tests:  ./planner --test   (backend only: the tests are not in the menu)
+
+
 
 #include <iostream>
 #include <cstring>
@@ -17,9 +13,6 @@
 
 using std::cout;
 
-// ===============================================================
-// Menu handlers - each one asks for its inputs, calls an algorithm, prints the answer
-// ===============================================================
 
 static void handleFindBestRoute(Graph& graph) {
     clearScreen();
@@ -118,10 +111,6 @@ static void handleReachableCities(Graph& graph) {
 
     reachableWithin(graph, startCity, optimizeBy, transportMode, maxAllowedValue);
 }
-
-// ===============================================================
-// Test mode
-// ===============================================================
 
 static int testsPassed = 0;
 static int testsFailed = 0;
