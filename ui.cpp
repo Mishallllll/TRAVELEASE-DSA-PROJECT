@@ -1,10 +1,11 @@
 // ui.cpp
 // Colours, banner, menus, safe input reading and all printing.
-// Owner: Mishal
+// Owner: Member 3.
 
 #include <iostream>
 #include <iomanip>
 #include <cstring>
+#include <cstdlib>
 #include "ui.h"
 #include "search.h"
 
@@ -14,7 +15,13 @@ using std::left;
 using std::right;
 using std::setw;
 
+// ---------------------------------------------------------------
+// Small drawing helpers (private to this file)
+// ---------------------------------------------------------------
 
+// Number of characters on screen. Box and arrow symbols use several bytes in UTF-8,
+// so strlen() would give the wrong width; here every byte that is not a
+// "continuation byte" (10xxxxxx) counts as one character.
 static int displayLength(const char* text) {
     int length = 0;
     for (int i = 0; text[i] != '\0'; i++) {
@@ -28,18 +35,18 @@ static void printSpaces(int count) {
     for (int i = 0; i < count; i++) cout << ' ';
 }
 
-
+// Prints a symbol (for example "═") several times.
 static void printRepeated(const char* symbol, int count) {
     for (int i = 0; i < count; i++) cout << symbol;
 }
 
-
+// Prints text and pads it with spaces up to 'width' screen characters.
 static void printPadded(const char* text, int width) {
     cout << text;
     printSpaces(width - displayLength(text));
 }
 
-
+// Top, middle or bottom border of a box, e.g. "╔════╗".
 static void printBorder(int margin, const char* leftCorner, const char* fill, const char* rightCorner, int innerWidth) {
     printSpaces(margin);
     cout << CYAN << leftCorner;
@@ -47,7 +54,7 @@ static void printBorder(int margin, const char* leftCorner, const char* fill, co
     cout << rightCorner << RESET << '\n';
 }
 
-
+// One line inside a box: "║" + indent + coloured text + padding + "║".
 static void printBoxLine(int margin, const char* textColor, const char* text, int innerWidth, int leftIndent) {
     printSpaces(margin);
     cout << CYAN << "║";
@@ -69,17 +76,22 @@ static void printMenuItem(const char* number, const char* label, const char* num
     cout << CYAN << "║" << RESET << '\n';
 }
 
-
+// ---------------------------------------------------------------
+// Screen layout
+// ---------------------------------------------------------------
 void clearScreen() {
     cout << "\033[2J\033[H";
 }
 
 void printBanner() {
-    const int bannerWidth = 76;      
-    const int travelIndent = 13;     
-    const int easeIndent = 22;       
+    const int bannerWidth = 76;      // characters between the two vertical borders
+    const int travelIndent = 13;     // centres the 50-character-wide word TRAVEL
+    const int easeIndent = 22;       // centres the 32-character-wide word EASE
 
-    
+    // >>> Change the three names on the next line (keep the whole line under 70 characters). <<<
+    const char* groupNames = "Group: Member 1  •  Member 2  •  Member 3";
+
+    // The word TRAVELEASE is too wide for one line, so it is drawn as two stacked words.
     const char* travelRows[6] = {
         "████████╗██████╗  █████╗ ██╗   ██╗███████╗██╗     ",
         "╚══██╔══╝██╔══██╗██╔══██╗██║   ██║██╔════╝██║     ",
@@ -106,14 +118,12 @@ void printBanner() {
         printBoxLine(0, ORANGE, easeRows[i], bannerWidth, easeIndent);
     }
     printCenteredBoxLine(0, "", "", bannerWidth);
+    printCenteredBoxLine(0, BRIGHT_YELLOW, groupNames, bannerWidth);
+    printCenteredBoxLine(0, "", "", bannerWidth);
     printCenteredBoxLine(0, GREEN,   "✈ SMART TRAVEL PLANNER ✈", bannerWidth);
     printCenteredBoxLine(0, MAGENTA, "Discover Routes • Compare Fares • Save Time", bannerWidth);
     printCenteredBoxLine(0, BLUE,    "Railways  |  Flights  |  Highways", bannerWidth);
     printCenteredBoxLine(0, WHITE,   "Dijkstra • BFS • DFS • Heap • Stack • Queue", bannerWidth);
-    printCenteredBoxLine(0, MAGENTA,  "  Project Members ", bannerWidth);
-    printCenteredBoxLine(0, WHITE,   "MANAHIL FATIMA FA25-BSE-060", bannerWidth);
-    printCenteredBoxLine(0, WHITE,   "MISHAL SHAHID FA25-BSE-169", bannerWidth);
-        printCenteredBoxLine(0, WHITE,   "HARAM MUBASSAR FA25-BSE-227", bannerWidth);
     printCenteredBoxLine(0, "", "", bannerWidth);
     printBorder(0, "╚", "═", "╝", bannerWidth);
 }
@@ -135,20 +145,29 @@ void printMainMenu() {
     printBorder(2, "╚", "═", "╝", menuWidth);
 }
 
-// "  ═══ TITLE ═══════════════════════"
+// The title sits between two lines and is centred:
+//   ══════════════════════════════════════════════════
+//                  FIND THE BEST ROUTE
+//   ══════════════════════════════════════════════════
 void printSectionHeader(const char* title) {
-    const int totalWidth = 48;
-    int fill = totalWidth - (3 + 1 + displayLength(title) + 1);
-    if (fill < 3) fill = 3;
+    const int totalWidth = 50;
+    int leftSpaces = (totalWidth - displayLength(title)) / 2;
+    if (leftSpaces < 0) leftSpaces = 0;
 
     cout << CYAN << "\n  ";
-    printRepeated("═", 3);
-    cout << ' ' << title << ' ';
-    printRepeated("═", fill);
+    printRepeated("═", totalWidth);
+    cout << "\n  ";
+    printSpaces(leftSpaces);
+    cout << title << "\n  ";
+    printRepeated("═", totalWidth);
     cout << RESET << '\n';
 }
 
+// ---------------------------------------------------------------
+// Input
+// ---------------------------------------------------------------
 
+// Reads one line into buffer (without the newline). Returns false on end of input.
 static bool readLine(char* buffer, int bufferSize) {
     buffer[0] = '\0';
     cin.getline(buffer, bufferSize);
@@ -156,45 +175,28 @@ static bool readLine(char* buffer, int bufferSize) {
     if (cin.eof() && buffer[0] == '\0') return false;   // nothing left to read
 
     if (cin.fail() && !cin.eof()) {
-        
+        // the line was longer than the buffer: clear the error and throw away the rest of it
         cin.clear();
         cin.ignore(10000, '\n');
     }
     return true;
 }
 
-
-static bool parseWholeNumber(const char* text, int& number) {
-    int i = 0;
-    while (text[i] == ' ' || text[i] == '\t') i++;
-
-    int digitCount = 0;
-    long value = 0;
-    while (text[i] >= '0' && text[i] <= '9') {
-        value = value * 10 + (text[i] - '0');
-        digitCount++;
-        if (digitCount > 9) return false;   
-        i++;
-    }
-    if (digitCount == 0) return false;
-
-    while (text[i] == ' ' || text[i] == '\t') i++;
-    if (text[i] != '\0') return false;     
-
-    number = (int)value;
-    return true;
-}
-
-.
+// Keeps asking until the user types a whole number between minValue and maxValue.
+// If the input ends (Ctrl+D / end of file) it returns minValue so the program can finish.
 int readInt(const char* questionText, int minValue, int maxValue) {
     char line[100];
     while (true) {
         cout << YELLOW << "\n  ➤ " << questionText << RESET;
         if (!readLine(line, sizeof(line))) return minValue;
 
-        int number = 0;
-        if (parseWholeNumber(line, number) && number >= minValue && number <= maxValue) {
-            return number;
+        char* end = NULL;
+        long number = strtol(line, &end, 10);     // converts the digits at the start of the line
+        bool hasDigits = (end != line);
+        while (*end == ' ' || *end == '\t') end++;   // spaces after the number are fine
+
+        if (hasDigits && *end == '\0' && number >= minValue && number <= maxValue) {
+            return (int)number;
         }
         cout << RED << "  Please enter a number between " << minValue << " and " << maxValue << "." << RESET << '\n';
     }
@@ -216,9 +218,8 @@ int selectOptimizeBy() {
     cout << "  " << YELLOW << "2." << RESET << " Least time\n";
     cout << "  " << YELLOW << "3." << RESET << " Lowest cost\n";
     int choice = readInt("Choose 1-3: ", 1, 3);
-    if (choice == 1) return GOAL_DIST;
-    if (choice == 2) return GOAL_TIME;
-    return GOAL_COST;
+    const int goals[3] = {GOAL_DIST, GOAL_TIME, GOAL_COST};
+    return goals[choice - 1];
 }
 
 int selectTransportMode() {
@@ -228,10 +229,8 @@ int selectTransportMode() {
     cout << "  " << YELLOW << "3." << RESET << " Rail only\n";
     cout << "  " << YELLOW << "4." << RESET << " Air only\n";
     int choice = readInt("Choose 1-4: ", 1, 4);
-    if (choice == 2) return MODE_ROAD;
-    if (choice == 3) return MODE_RAIL;
-    if (choice == 4) return MODE_AIR;
-    return MODE_ANY;
+    const int modes[4] = {MODE_ANY, MODE_ROAD, MODE_RAIL, MODE_AIR};
+    return modes[choice - 1];
 }
 
 void waitForEnter() {
@@ -240,46 +239,49 @@ void waitForEnter() {
     readLine(line, sizeof(line));
 }
 
-
+// ---------------------------------------------------------------
+// Text helpers
+// ---------------------------------------------------------------
+// The mode constants start at MODE_ANY (-1), so "transportMode + 1" is the position in each list below.
 const char* modeName(int transportMode) {
-    if (transportMode == MODE_ROAD) return "road";
-    if (transportMode == MODE_RAIL) return "rail";
-    if (transportMode == MODE_AIR)  return "air";
-    return "any";
+    const char* names[4] = {"any", "road", "rail", "air"};
+    return names[transportMode + 1];
 }
 
+// The goal constants are 0, 1, 2, so they can be used directly as the position.
 const char* optimizeByName(int optimizeBy) {
-    if (optimizeBy == GOAL_DIST) return "distance";
-    if (optimizeBy == GOAL_TIME) return "time";
-    return "cost";
+    const char* names[3] = {"distance", "time", "cost"};
+    return names[optimizeBy];
 }
 
-
+// Mode text with a symbol, used in the last column of the route table.
 static const char* modeLabel(int transportMode) {
-    if (transportMode == MODE_ROAD) return "🚗 Road";
-    if (transportMode == MODE_RAIL) return "🚆 Rail";
-    if (transportMode == MODE_AIR)  return "✈  Air";
-    return "-";
+    const char* labels[4] = {"-", "🚗 Road", "🚆 Rail", "✈  Air"};
+    return labels[transportMode + 1];
 }
 
-
+// One colour per transport mode, used in the route table and the comparison table.
 static const char* modeColor(int transportMode) {
-    if (transportMode == MODE_ROAD) return YELLOW;
-    if (transportMode == MODE_RAIL) return BRIGHT_BLUE;
-    if (transportMode == MODE_AIR)  return BRIGHT_CYAN;
-    return WHITE;
+    const char* colors[4] = {WHITE, YELLOW, BRIGHT_BLUE, BRIGHT_CYAN};
+    return colors[transportMode + 1];
 }
 
+// True when every jump of the route uses the same transport mode.
+static bool allJumpsSameMode(const RouteResult& result) {
+    for (int i = 2; i < result.pathLen; i++) {
+        if (result.jumpMode[i] != result.jumpMode[1]) return false;
+    }
+    return true;
+}
 
+// Colour for a whole route: the colour of its mode, or magenta if it mixes modes.
 static const char* routeTextColor(const RouteResult& result) {
     if (!result.found || result.pathLen < 2) return "";
-    for (int i = 2; i < result.pathLen; i++) {
-        if (result.jumpMode[i] != result.jumpMode[1]) return MAGENTA;
-    }
+    if (!allJumpsSameMode(result)) return MAGENTA;
     return modeColor(result.jumpMode[1]);
 }
 
-
+// Small key that explains the colours.
 static void printModeLegend() {
     cout << "  " << GRAY << "Colours: " << RESET
          << YELLOW << "Road" << RESET << "  "
@@ -288,32 +290,30 @@ static void printModeLegend() {
          << MAGENTA << "Mixed" << RESET << '\n';
 }
 
-
-static void numberToText(int number, char* digitsOut) {
-    char reversed[12];
-    int count = 0;
-
-    if (number == 0) {
-        reversed[count++] = '0';
-    }
-    while (number > 0) {
-        reversed[count++] = (char)('0' + number % 10);
-        number = number / 10;
-    }
-    for (int i = 0; i < count; i++) {
-        digitsOut[i] = reversed[count - 1 - i];
-    }
-    digitsOut[count] = '\0';
-}
-
-
+// Adds a whole number to the end of text. It prints the front digits first (recursion),
+// then the last digit: 6500 -> "650" then "0".
 static void appendNumber(char* text, int number) {
-    char digits[12];
-    numberToText(number, digits);
-    strcat(text, digits);
+    if (number >= 10) appendNumber(text, number / 10);
+    int length = (int)strlen(text);
+    text[length] = (char)('0' + number % 10);
+    text[length + 1] = '\0';
 }
 
+// Same, but with a comma before every group of 3 digits: 6500 -> "6,500".
+static void appendWithCommas(char* text, int number) {
+    if (number >= 1000) {
+        appendWithCommas(text, number / 1000);
+        strcat(text, ",");
+        int lastThree = number % 1000;
+        if (lastThree < 100) strcat(text, "0");   // 5 must print as "005"
+        if (lastThree < 10)  strcat(text, "0");
+        appendNumber(text, lastThree);
+    } else {
+        appendNumber(text, number);
+    }
+}
 
+// 125 -> "2 h 5 min", 120 -> "2 h", 45 -> "45 min"
 void formatTime(int minutes, char* outputText) {
     int hours = minutes / 60;
     int leftoverMinutes = minutes % 60;
@@ -332,23 +332,13 @@ void formatTime(int minutes, char* outputText) {
     }
 }
 
-
+// 6500 -> "Rs 6,500"
 void formatCost(int cost, char* outputText) {
-    char digits[12];
-    numberToText(cost, digits);
-    int digitCount = (int)strlen(digits);
-
-    int position = 0;
-    outputText[position++] = 'R';
-    outputText[position++] = 's';
-    outputText[position++] = ' ';
-    for (int i = 0; i < digitCount; i++) {
-        outputText[position++] = digits[i];
-        int digitsStillToCome = digitCount - 1 - i;
-        if (digitsStillToCome > 0 && digitsStillToCome % 3 == 0) outputText[position++] = ',';
-    }
-    outputText[position] = '\0';
+    strcpy(outputText, "Rs ");
+    appendWithCommas(outputText, cost);
 }
+
+// Formats a value as km, time or cost, depending on what we are optimising by.
 void formatMeasurement(int optimizeBy, int value, char* outputText) {
     if (optimizeBy == GOAL_DIST) {
         outputText[0] = '\0';
@@ -361,12 +351,13 @@ void formatMeasurement(int optimizeBy, int value, char* outputText) {
     }
 }
 
+// Adds text to the end of buffer without overflowing it.
 static void appendText(char* buffer, int bufferSize, const char* textToAdd) {
     int roomLeft = bufferSize - (int)strlen(buffer) - 1;
     if (roomLeft > 0) strncat(buffer, textToAdd, roomLeft);
 }
 
-
+// "Lahore > Multan > Karachi (rail)"; a route that mixes modes ends with "(mixed)"
 void routeToText(const Graph& graph, const RouteResult& result, char* outputText, int outputSize) {
     outputText[0] = '\0';
     if (!result.found) return;
@@ -377,17 +368,18 @@ void routeToText(const Graph& graph, const RouteResult& result, char* outputText
     }
 
     if (result.pathLen >= 2) {
-        bool allJumpsSameMode = true;
-        for (int i = 2; i < result.pathLen; i++) {
-            if (result.jumpMode[i] != result.jumpMode[1]) allJumpsSameMode = false;
-        }
         appendText(outputText, outputSize, " (");
-        appendText(outputText, outputSize, allJumpsSameMode ? modeName(result.jumpMode[1]) : "mixed");
+        appendText(outputText, outputSize, allJumpsSameMode(result) ? modeName(result.jumpMode[1]) : "mixed");
         appendText(outputText, outputSize, ")");
     }
 }
 
+// ---------------------------------------------------------------
+// Route card (step-by-step table)
+// ---------------------------------------------------------------
 
+// Finds the edge that was used to jump from one city to the next, so its own
+// distance, time and cost can be shown. Returns NULL if there is none.
 static const Edge* findJumpEdge(const Graph& graph, int fromCity, int toCity, int transportMode) {
     for (const Edge* edge = graph.cities[fromCity].head; edge != NULL; edge = edge->next) {
         if (edge->dest == toCity && edge->mode == transportMode) return edge;
@@ -474,7 +466,8 @@ static const int TIME_WIDTH = 12;
 static const int COST_WIDTH = 10;
 static const int TABLE_LINE_WIDTH = 72;
 
-
+// Prints one table row: method, time and cost in fixed columns. The route can be long,
+// so it goes on its own indented line underneath and never pushes the columns out of line.
 static void printTableRow(const char* methodColor, const char* method,
                           const char* routeColor, const char* route,
                           const char* time, const char* cost) {
